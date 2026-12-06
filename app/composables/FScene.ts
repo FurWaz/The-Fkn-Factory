@@ -1,10 +1,12 @@
-import type { FBlock } from "./FBlock";
+import { FBlockTruck, type FBlock } from "./FBlock";
 import type { FPackage } from "./FPackage";
 import type { Id, Updatable } from "./utils";
 
 type FSceneEvents = {
     blocks: [modified: FBlock[], added: FBlock[], removed: Id[]]
-    packages: [modified: FPackage[], added: FPackage[], removed: Id[]]
+    packages: [modified: FPackage[], added: FPackage[], removed: Id[]],
+    truck_done: [truck: FBlockTruck],
+    level_complete: []
 };
 
 export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
@@ -20,6 +22,19 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
         this._blocks = {};
         this._packages = {};
 
+        this.on('truck_done', (truck) => {
+            let all_done = true;
+            for (const id in this._blocks) {
+                const block = this._blocks[id];
+                if (!block) continue;
+                if (block instanceof FBlockTruck && !block.is_done) {
+                    all_done = false;
+                    break;
+                }
+            }
+            if (all_done) this.emit('level_complete');
+        });
+
         FScene._current = this;
     }
 
@@ -31,8 +46,13 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
         this.removePackages(...ids);
 
         for (const id in this._blocks) {
-            this.blocks[id]!.onReset();
+            this.blocks[id]!.reset();
         }
+    }
+
+    destroy() {
+        this.removeBlocks(...Object.keys(this._blocks));
+        this.removePackages(...Object.keys(this._packages));
     }
 
     update(): void {
@@ -73,7 +93,7 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
         ids.forEach(id => {
             if (this._blocks[id] !== undefined) {
                 removedIds.push(id);
-                this._blocks[id]?.onDelete();
+                this._blocks[id]?.delete();
                 delete this._blocks[id];
             }
         });
@@ -100,7 +120,7 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
         ids.forEach(id => {
             if (this._packages[id] !== undefined) {
                 removedIds.push(id);
-                this._packages[id]?.onDelete();
+                this._packages[id]?.delete();
                 delete this._packages[id];
             }
         });
@@ -118,7 +138,7 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
         for (const id in this._blocks) {
             const block = this._blocks[id];
             if (!block) continue;
-            if (block.position.x === position.x && block.position.y === position.y) {
+            if (block.position.x === position.x && block.position.y === position.y && Math.abs(block.position.z - position.z) < 2) {
                 return block;
             }
         }
@@ -139,7 +159,7 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
             }
             if (!found) {
                 removedIds.push(oldId);
-                this._blocks[oldId]?.onDelete();
+                this._blocks[oldId]?.delete();
                 delete this._blocks[oldId];
             }
         }
@@ -181,7 +201,7 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
             }
             if (!found) {
                 removedIds.push(oldId);
-                this._packages[oldId]?.onDelete();
+                this._packages[oldId]?.delete();
                 delete this._packages[oldId];
             }
         }

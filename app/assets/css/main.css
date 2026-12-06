@@ -26,11 +26,15 @@ body {
 }
 
 .btn-style {
-    @apply rounded-lg bg-primary-400 border-2 border-b-5 border-neutral-600 pointer-events-auto hover:border-b-7 cursor-pointer shadow-lg;
+    @apply rounded-2xl bg-primary-400 border-4 border-b-8 border-neutral-600 pointer-events-auto hover:border-b-5 cursor-pointer shadow-lg;
+}
+
+.card-style {
+    @apply rounded-2xl bg-primary-400 border-4 border-neutral-600 pointer-events-auto shadow-lg;
 }
 
 .btn-text {
-    @apply text-2xl md:text-3xl text-neutral-50;
+    @apply text-3xl md:text-5xl text-neutral-50;
     font-family: 'Frosting', 'Poppins', 'Helvetica', sans-serif;
-    filter: drop-shadow(1px 1px 0px #333) drop-shadow(-1px -1px 0px #333) drop-shadow(-1px 1px 0px #333) drop-shadow(1px -1px 0px #333);
+    filter: drop-shadow(2px 2px 0px #333) drop-shadow(-2px -2px 0px #333) drop-shadow(-2px 2px 0px #333) drop-shadow(2px -2px 0px #333);
 }

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { EffectComposer, RenderPass, FXAAEffect, EffectPass } from 'postprocessing';
+// n8ao does not currently ship TypeScript declarations.
+// @ts-expect-error TS7016: the package has no declaration file.
 import { N8AOPostPass } from 'n8ao';
 import type { FPackage } from '~/composables/FPackage';
 import type { FBlock } from '~/composables/FBlock';
@@ -31,6 +33,7 @@ export class ThreeScene {
     private width: number = 0;
     private height: number = 0;
     private scene: FScene;
+    private shouldAnimate: boolean = true;
 
     private three_blocks: { [id: Id]: THREE.Group } = {};
     private three_packages: { [id: Id]: THREE.Group } = {};
@@ -162,7 +165,10 @@ export class ThreeScene {
             removed.forEach(id => {
                 const startTime = Time.Absolute;
                 const interval = setInterval(() => {
-                    if (!this.three_packages[id]) return;
+                    if (!this.three_packages[id]) {
+                        clearInterval(interval);
+                        return;
+                    }
                     const diff = (Time.Absolute - startTime) * 10;
                     if (diff > 1) {
                         clearInterval(interval);
@@ -186,6 +192,12 @@ export class ThreeScene {
                         pack.position.on('update', (x, y, z) => model.position.set(x, y, z));
                         pack.rotation.on('update', (x, y, z, w) => model.quaternion.set(x, y, z, w));   
                         model.scale.set(0,0,0);
+                        model.traverse((child) => {
+                            if (child instanceof THREE.Mesh) {
+                                if ((child.material as THREE.MeshBasicMaterial).color.getHexString() === '00ff00')
+                                    child.material = new THREE.MeshBasicMaterial({ color: pack.color });
+                            }
+                        });
                         this.three_scene.add(model);
 
                         const startTime = Time.Absolute;
@@ -216,6 +228,7 @@ export class ThreeScene {
     }
 
     private animate(): void {
+        if (!this.shouldAnimate) return;
         requestAnimationFrame(t => this.animate());
         
         this.three_controls.update();
@@ -225,6 +238,7 @@ export class ThreeScene {
     }
 
     public onDelete() {
+        this.shouldAnimate = false;
         if (ThreeScene.Instance === this) {
             ThreeScene.Instance = null;
         }

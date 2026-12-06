@@ -5,6 +5,7 @@ export class FPackage extends Identifiable implements Updatable {
     private _position: Vec3;
     private _rotation: Quaternion;
     private _body: FPhysicsBody;
+    private _color: string;
 
     private createPhysicsBody(): FPhysicsBody {
         const rigidBodyDesc = RAPIER.RigidBodyDesc.dynamic()
@@ -17,14 +18,15 @@ export class FPackage extends Identifiable implements Updatable {
         return new FPhysicsBody(rigidBody, [collider]);
     }
     
-    constructor(position: Vec3) {
+    constructor(position: Vec3, color: string = Colors.BLUE) {
         super();
         this._position = position;
         this._rotation = new Quaternion();
         this._body = this.createPhysicsBody();
+        this._color = color;
     }
 
-    update(): void {
+    public update(): void {
         if (!this.body.rigidBody) return;
 
         const pos = this.body.rigidBody.translation();
@@ -34,7 +36,7 @@ export class FPackage extends Identifiable implements Updatable {
         this.rotation.set(rot.x, rot.y, rot.z, rot.w);
     }
 
-    onDelete() {
+    public delete() {
         this.body.onDelete();
     }
 
@@ -45,4 +47,6 @@ export class FPackage extends Identifiable implements Updatable {
 
     get rotation() { return this._rotation; }
     set rotation(val: Quaternion) { this._rotation = val; }
+
+    public get color() { return this._color; }
 }

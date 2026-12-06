@@ -1,6 +1,6 @@
 <template>
-    <div class="btn-style p-1 h-fit" :class="selected === item ? '-translate-y-1' : ''">
-        <canvas ref="canvas" class="w-12.5 h-12.5" />
+    <div class="btn-style p-2 h-fit transition-all duration-100" :class="selected === item ? '-translate-y-2 btn-selected' : ''">
+        <canvas ref="canvas" class="w-14 h-14" />
     </div>
 </template>
 
@@ -60,3 +60,9 @@ onMounted(() => {
 });
 
 </script>
+
+<style scoped>
+.btn-selected {
+    border-color: #ef4444;
+}
+</style>

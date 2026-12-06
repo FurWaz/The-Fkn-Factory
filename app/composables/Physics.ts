@@ -26,16 +26,32 @@ export class FPhysicsBody {
 export class Physics implements Updatable {
     private static Instance = new Physics();
     public static get Current() { return this.Instance; }
-    public static Reset() { Physics.Instance = new Physics(); }
+    public static reset() {
+        if (Physics.Instance) Physics.Instance.dispose();
+        Physics.Instance = new Physics();
+    }
 
-    public world: RAPIER.World;
+    public world!: RAPIER.World;
 
-    constructor() {
+    private create() {
         this.world = new RAPIER.World(CONSTANTS.GRAVITY);
         this.world.createCollider(RAPIER.ColliderDesc.cuboid(100, 100, 0.01));
     }
 
+    constructor() {
+        this.create();
+    }
+
     public update(): void {
         this.world.step();
+    }
+
+    public reset() {
+        this.dispose();
+        this.create();
+    }
+
+    public dispose() {
+        try { this.world.free(); } catch(e) {}
     }
 }

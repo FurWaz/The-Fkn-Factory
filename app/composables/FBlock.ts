@@ -51,12 +51,26 @@ export abstract class FBlock extends Identifiable implements Updatable {
     protected abstract createPhysicsBody(): FPhysicsBody;
     protected abstract create3DModel(): F3DModel;
 
-    abstract action(p: FPackage): void;
-    abstract update(): void;
-    public abstract onReset(): void;
+    protected abstract onAction(p: FPackage): void;
+    protected abstract onUpdate(): void;
+    protected abstract onReset(): void;
+    protected abstract onDelete(): void;
 
-    public onDelete() {
+    public delete() {
+        this.onDelete();
         this._body.onDelete();
+    }
+
+    public action(p: FPackage): void {
+        this.onAction(p);
+    }
+
+    public update(): void {
+        this.onUpdate();
+    }
+
+    public reset(): void {
+        this.onReset();
     }
 
     get body() { return this._body; }
@@ -89,7 +103,7 @@ export class FBlockStraight extends FBlock {
         super(FBlockType.STRAIGHT, position, orientation);
     }
 
-    protected override createPhysicsBody(): FPhysicsBody {
+    override createPhysicsBody(): FPhysicsBody {
         const rigidBodyDesc = RAPIER.RigidBodyDesc.fixed();
         const rigidBody = Physics.Current.world.createRigidBody(rigidBodyDesc);
 
@@ -110,7 +124,7 @@ export class FBlockStraight extends FBlock {
         return new FPhysicsBody(rigidBody, colliders);
     }
 
-    protected override create3DModel(): F3DModel {
+    override create3DModel(): F3DModel {
         const model = new F3DModel();
         createModel(this.type).then((loadedModel) => {
             loadedModel.children.forEach(c => model.model.add(c));
@@ -118,15 +132,19 @@ export class FBlockStraight extends FBlock {
         return model;
     }
 
-    public override onReset(): void {
+    override onReset(): void {
         
     }
 
-    override update(): void {
+    override onDelete(): void {
+
+    }
+
+    override onUpdate(): void {
         
     }
 
-    override action(p: FPackage): void {
+    override onAction(p: FPackage): void {
         const force = new Vec3();
         force.x += Math.cos(this.orientation) * CONSTANTS.PACKAGE_SPEED * Time.Delta;
         force.y += Math.sin(this.orientation) * CONSTANTS.PACKAGE_SPEED * Time.Delta;
@@ -139,7 +157,7 @@ export class FBlockCornerLeft extends FBlock {
         super(FBlockType.CORNER_LEFT, position, orientation);
     }
 
-    protected override createPhysicsBody(): FPhysicsBody {
+    override createPhysicsBody(): FPhysicsBody {
         const rigidBodyDesc = RAPIER.RigidBodyDesc.fixed();
         const rigidBody = Physics.Current.world.createRigidBody(rigidBodyDesc);
 
@@ -160,7 +178,7 @@ export class FBlockCornerLeft extends FBlock {
         return new FPhysicsBody(rigidBody, colliders);
     }
 
-    protected override create3DModel(): F3DModel {
+    override create3DModel(): F3DModel {
         const model = new F3DModel();
         createModel(this.type).then((loadedModel) => {
             loadedModel.children.forEach(c => model.model.add(c));
@@ -168,15 +186,19 @@ export class FBlockCornerLeft extends FBlock {
         return model;
     }
 
-    public override onReset(): void {
+    override onReset(): void {
         
     }
 
-    override update(): void {
+    override onDelete(): void {
+
+    }
+
+    override onUpdate(): void {
         
     }
 
-    override action(p: FPackage): void {
+    override onAction(p: FPackage): void {
         // rotate to local space
         const dx = p.position.x - this.position.x;
         const dy = p.position.y - this.position.y;
@@ -211,7 +233,7 @@ export class FBlockCornerRight extends FBlock {
         super(FBlockType.CORNER_RIGHT, position, orientation);
     }
 
-    protected override createPhysicsBody(): FPhysicsBody {
+    override createPhysicsBody(): FPhysicsBody {
         const rigidBodyDesc = RAPIER.RigidBodyDesc.fixed();
         const rigidBody = Physics.Current.world.createRigidBody(rigidBodyDesc);
 
@@ -232,7 +254,7 @@ export class FBlockCornerRight extends FBlock {
         return new FPhysicsBody(rigidBody, colliders);
     }
 
-    protected override create3DModel(): F3DModel {
+    override create3DModel(): F3DModel {
         const model = new F3DModel();
         createModel(this.type).then((loadedModel) => {
             loadedModel.children.forEach(c => model.model.add(c));
@@ -240,15 +262,19 @@ export class FBlockCornerRight extends FBlock {
         return model;
     }
 
-    public override onReset(): void {
+    override onReset(): void {
         
     }
 
-    override update(): void {
+    override onDelete(): void {
         
     }
 
-    override action(p: FPackage): void {
+    override onUpdate(): void {
+        
+    }
+
+    override onAction(p: FPackage): void {
         // rotate to local space
         const dx = p.position.x - this.position.x;
         const dy = p.position.y - this.position.y;
@@ -280,12 +306,14 @@ export class FBlockCornerRight extends FBlock {
 
 export class FBlockGenerator extends FBlock {
     private last_spawn_time: number = 0;
+    private _color: string;
 
-    constructor(position: Vec3 = new Vec3(), orientation: Orientation = Orientation.PX) {
+    constructor(position: Vec3 = new Vec3(), orientation: Orientation = Orientation.PX, color: string = Colors.BLUE) {
         super(FBlockType.GENERATOR, position, orientation);
+        this._color = color;
     }
 
-    protected override createPhysicsBody(): FPhysicsBody {
+    override createPhysicsBody(): FPhysicsBody {
         const rot = this.quaternion;
         const rigidBodyDesc = RAPIER.RigidBodyDesc.fixed();
         const rigidBody = Physics.Current.world.createRigidBody(rigidBodyDesc);
@@ -299,33 +327,47 @@ export class FBlockGenerator extends FBlock {
         return new FPhysicsBody(rigidBody, colliders);
     }
 
-    protected override create3DModel(): F3DModel {
+    override create3DModel(): F3DModel {
         const model = new F3DModel();
         createModel(this.type).then((loadedModel) => {
-            loadedModel.children.forEach(c => model.model.add(c));
+            loadedModel.children.forEach(c => {
+                c.traverse((child) => {
+                    if (child instanceof THREE.Mesh) {
+                        if ((child.material as THREE.MeshBasicMaterial).color.getHexString() === '00ff00')
+                            child.material = new THREE.MeshBasicMaterial({ color: this._color });
+                    }
+                });
+                model.model.add(c)
+            });
         });
         return model;
     }
 
-    public override onReset(): void {
+    override onReset(): void {
         
     }
 
-    override update(): void {
+    override onDelete(): void {
+        
+    }
+
+    override onUpdate(): void {
         if (Time.Absolute - this.last_spawn_time >= CONSTANTS.GENERATOR_INTERVAL) {
-            const pack = new FPackage(new Vec3(this.position.x, this.position.y, this.position.z + 0.75));
+            const pack = new FPackage(new Vec3(this.position.x, this.position.y, this.position.z + 0.75), this._color);
             FScene.Current?.addPackages(pack);
             this.last_spawn_time = Time.Absolute;
         }
     }
 
-    override action(p: FPackage): void {
+    override onAction(p: FPackage): void {
         p.body.rigidBody?.applyImpulse(new RAPIER.Vector3(
             CONSTANTS.PACKAGE_SPEED * Time.Delta * Math.cos(this.orientation),
             CONSTANTS.PACKAGE_SPEED * Time.Delta * Math.sin(this.orientation),
             0
         ), true);
     }
+
+    public get color() { return this._color; }
 }
 
 export class FBlockTruck extends FBlock {
@@ -335,14 +377,18 @@ export class FBlockTruck extends FBlock {
     private _should_drive: boolean;
     private _starting_position: Vec3;
     private _text_obj: CSS2DObject;
+    private _color: string;
+
+    private _is_done: boolean = false;
 
 
-    constructor(position: Vec3 = new Vec3(), orientation: Orientation = Orientation.PX, packages_max: number = 100) {
+    constructor(position: Vec3 = new Vec3(), orientation: Orientation = Orientation.PX, packages_max: number = 100, color: string = Colors.BLUE) {
         super(FBlockType.TRUCK, position, orientation);
         this._packages_max = packages_max;
         this._packages_nb = 0;
         this._should_drive = false;
         this._starting_position = position.clone();
+        this._color = color;
         
         this._counter_div = document.createElement('div');
         this._counter_div.className = 'label';
@@ -354,7 +400,7 @@ export class FBlockTruck extends FBlock {
         this.model.model.add(this._text_obj);
     }
 
-    protected override createPhysicsBody(): FPhysicsBody {
+    override createPhysicsBody(): FPhysicsBody {
         const rot = this.quaternion;
         const rigidBodyDesc = RAPIER.RigidBodyDesc.fixed();
         const rigidBody = Physics.Current.world.createRigidBody(rigidBodyDesc);
@@ -376,24 +422,39 @@ export class FBlockTruck extends FBlock {
         return new FPhysicsBody(rigidBody, colliders);
     }
 
-    protected override create3DModel(): F3DModel {
+    override create3DModel(): F3DModel {
         const model = new F3DModel();
         createModel(this.type).then((loadedModel) => {
-            loadedModel.children.forEach(c => model.model.add(c));
+            loadedModel.children.forEach(c => {
+                c.traverse((child) => {
+                    if (child instanceof THREE.Mesh) {
+                        if ((child.material as THREE.MeshBasicMaterial).color.getHexString() === '00ff00')
+                            child.material = new THREE.MeshBasicMaterial({ color: this._color });
+                    }
+                });
+                model.model.add(c);
+            });
         });
         return model;
     }
 
-    public override onReset(): void {
+    override onReset(): void {
         this._packages_nb = 0;
         this._counter_div.textContent = `${this._packages_nb} / ${this._packages_max}`;
     }
 
-    override update(): void {
+    override onDelete(): void {
+        this.model.model.remove(this._text_obj);
+    }
+
+    override onUpdate(): void {
         this.model.model.scale.z = 1 + Math.cos(Time.Absolute * 20) * 0.01;
+        const camPos = ThreeScene.Current?.camera.position;
+        this._counter_div.style.fontSize = `${this.position.distanceTo(new Vec3(camPos?.x || 0, camPos?.y || 0, camPos?.z || 0)) * 0.1}px`;
         
         if (ThreeScene.Current) {
             const scale = 1 / this.model.model.position.distanceTo(ThreeScene.Current!.camera.position);
+            this._counter_div.style.opacity = `${scale*100}`;
             this._counter_div.style.fontSize = `${scale*100}px`;
         }
 
@@ -404,16 +465,24 @@ export class FBlockTruck extends FBlock {
                 this.position.z
             );
 
-            if (this.position.distanceTo(this._starting_position) > 5)
+            if (this.position.distanceTo(this._starting_position) > 3)
             {
-                FScene.Current?.removeBlocks(this.id);
-                this.model.model.remove(this._text_obj);
+                const scale = Math.max(0, 1 - (this.position.distanceTo(this._starting_position) - 3));
+                this.model.model.scale.set(scale, scale, scale);
+                this._counter_div.style.opacity = `${scale}`;
+                if (scale <= 0) {
+                    if (!this._is_done) {
+                        this._is_done = true;
+                        FScene.Current?.emit('truck_done', this);
+                    }
+                }
             }
         }
     }
 
-    override action(p: FPackage): void {
+    override onAction(p: FPackage): void {
         if (this._should_drive) return;
+        if (this._color !== p.color) return;
 
         FScene.Current?.removePackages(p.id);
         this._packages_nb++;
@@ -425,4 +494,9 @@ export class FBlockTruck extends FBlock {
             this.body.onDelete();
         }
     }
+
+    public get packages_max() { return this._packages_max; }
+    public get packages_nb() { return this._packages_nb; }
+    public get color() { return this._color; }
+    public get is_done() { return this._is_done; }
 }

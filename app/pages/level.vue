@@ -21,11 +21,28 @@
                 </button>
             </div>
         </div>
-        <!-- <div class="absolute w-fit h-fit bottom-2 left-2 space-x-4 flex z-50 items-end">
+        <div class="absolute w-fit h-fit bottom-2 left-2 space-x-4 flex z-50 items-end">
             <button class="btn-style px-1 pt-1 h-fit" @click="reloadLevel()">
                 <UIcon name="i-heroicons-arrow-path" size="3em" class="text-neutral-700" />
             </button>
-        </div> -->
+        </div>
+        <div v-if="isLevelComplete" class="show-up absolute w-full h-full flex items-center justify-center">
+            <div class="card-style p-8 space-y-6">
+                <h1 class="btn-text text-center"> Level Complete! </h1>
+                <span class="flex w-full h-1.5 rounded-full bg-neutral-600" />
+                <div class="flex justify-between w-full h-fit space-x-4 md:space-x-6">
+                    <button class="btn-style px-4 py-2 md:px-6 md:py-3" @click="onRetryClicked()">
+                        <p class="btn-text">Retry</p>
+                    </button>
+                    <button class="btn-style px-4 py-2 md:px-6 md:py-3" @click="onMenuClicked()">
+                        <p class="btn-text">Menu</p>
+                    </button>
+                    <button v-if="hasNextLevel" class="btn-style px-4 py-2 md:px-6 md:py-3" @click="onNextClicked()">
+                        <p class="btn-text">Next</p>
+                    </button>
+                </div>
+            </div>
+        </div>
         <Scene :scene="levelScene" />
     </div>
 </template>
@@ -37,6 +54,11 @@ import { FBlockCornerLeft, FBlockCornerRight, FBlockType, type FBlock } from '~/
 const route = useRoute();
 const router = useRouter();
 const levelScene = new FScene();
+
+const levelId = ref(0);
+const hasNextLevel = computed(() => !!LEVELS.find(l => l.id === levelId.value + 1));
+
+const isLevelComplete = ref(false);
 
 const inventory = ref([
     FBlockStraight,
@@ -66,35 +88,39 @@ function createSelectionGrid() {
 const selectionGrid = createSelectionGrid();
 const selectionPosition = new THREE.Vector3();
 
-function spawnLevel() {
-    const levelId = route.query.id;
-    if (!levelId || !parseInt(levelId as string)) {
-        alert(`Error : level id isn't specified`);
-        router.back();
-        return;
-    }
-
-    const levelObject = LEVELS.find(l => l.id === parseInt(levelId as string));
+function spawnLevel(levelId: number) {
+    const levelObject = LEVELS.find(l => l.id === levelId);
     if (!levelObject) {
         alert(`Error : level with id ${levelId} not found`);
         router.back();
         return;
     }
 
+    levelScene.destroy();
     levelObject.build(levelScene);
     Time.Reset();
 }
 
-function init() {
-    Physics.Reset();
-    spawnLevel();
+function init(levelId: number) {
+    Physics.Current.reset();
+    spawnLevel(levelId);
     loop();
+
+    // Attach "level_complete" event listener
+    levelScene.on('level_complete', () => {
+        isLevelComplete.value = true;
+        isPlaying.value = false;
+    });
+    
+    isPlaying.value = false;
+    isReset.value = true;
 
     const audio = document.getElementById('audio') as HTMLAudioElement|null;
     window.addEventListener('click', ev => {
         if (audio && audio.paused) audio.play();
     });
 
+    selectionGrid.visible = true;
     ThreeScene.Current?.threescene.add(selectionGrid);
     ThreeScene.Current?.canvas.addEventListener('mousemove', ev => onMouseMoved(ev.x, ev.y));
 
@@ -111,7 +137,7 @@ function init() {
         } else return;
 
         const upMousePos = new THREE.Vector2(x, y);
-        if (downMousePos.distanceTo(upMousePos) > 2) {
+        if (downMousePos.distanceTo(upMousePos) > 6) {
             console
             return;
         }
@@ -133,23 +159,19 @@ function init() {
     const mobileTouchPos = new THREE.Vector2();
     if (isMobile) {
         ThreeScene.Current?.canvas.addEventListener('touchstart', ev => {
-            console.log('touchstart');
             if (!ev.touches[0]) return;
             mobileTouchPos.set(ev.touches[0].clientX, ev.touches[0].clientY);
             setTimeout(() => { onMouseDown(mobileTouchPos.x, mobileTouchPos.y); }, 10);
         });
         ThreeScene.Current?.canvas.addEventListener('touchend', ev => {
-            console.log('touchend');
             setTimeout(() => { onMouseUp(mobileTouchPos.x, mobileTouchPos.y, 0); }, 10);
         });
         ThreeScene.Current?.canvas.addEventListener('touchmove', ev => onMouseMove());
     } else {
         ThreeScene.Current?.canvas.addEventListener('mousedown', ev => {
-            console.log('mousedown');
             onMouseDown(ev.x, ev.y);
         });
         ThreeScene.Current?.canvas.addEventListener('mouseup', ev => {
-            console.log('mouseup');
             onMouseUp(ev.x, ev.y, ev.button);
         });
         ThreeScene.Current?.canvas.addEventListener('mousemove', ev => onMouseMove());
@@ -187,7 +209,6 @@ function onRightClick() {
 }
 
 function onLongClick() {
-    console.log('onLongClick');
     onRightClick(); // like a right click, but useful for mobile
 }
 
@@ -228,46 +249,86 @@ function onMiddleClick() {
 function onPlay() {
     isPlaying.value = true;
     isReset.value = false;
+    selectionGrid.visible = false;
 }
 
 function onPause() {
     isPlaying.value = false;
+    selectionGrid.visible = true;
 }
 
 function reloadLevel() {
-    // Physics.Reset();
-    // spawnLevel();
-    // Time.Reset();
-    router.go(0);
+    spawnLevel(levelId.value);
+    isPlaying.value = false;
+    isReset.value = true;
+    selectionGrid.visible = true;
 }
 
 function resetLevel() {
     isPlaying.value = false;
-    levelScene.reset();
     isReset.value = true;
+    selectionGrid.visible = true;
+    levelScene.reset();
 }
+
+function onRetryClicked() {
+    isLevelComplete.value = false;
+    reloadLevel();
+}
+
+function onMenuClicked() {
+    router.push('/menu');
+}
+
+function onNextClicked() {
+    const nextLevelId = levelId.value + 1;
+    if (!LEVELS.find(l => l.id === nextLevelId)) {
+        alert('No more levels available');
+        return;
+    }
+    levelId.value = nextLevelId;
+    onRetryClicked();
+    router.replace({ query: { ...route.query, id: String(nextLevelId) } });
+}
+
 
 const isPlaying = ref(false);
 const isReset = ref(true);
 
-const pageRoute = window.location.href;
+let isLoopActive = false;
+let animationFrameId: number | null = null;
 function loop() {
-    if (window.location.href !== pageRoute)
-        return;
+    if (!isLoopActive) return;
 
     Time.Tick();
     if (isPlaying.value) {
         levelScene.update();
     }
     
-    requestAnimationFrame(loop);
+    animationFrameId = requestAnimationFrame(loop);
 }
 
-onMounted(() => init());
+onMounted(() => {
+    levelId.value = parseInt(route.query.id as string);
+    isLoopActive = true;
+    init(levelId.value);
+});
+onBeforeUnmount(() => {
+    isLoopActive = false;
+    if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+    ThreeScene.Current?.canvas.removeEventListener('mousemove', ev => onMouseMoved(ev.x, ev.y));
+    ThreeScene.Current?.onDelete();
+});
 
 </script>
 
 <style>
 @import "tailwindcss";
+
+@keyframes show-up {
+    0% { opacity: 0; transform: translateY(20px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+.show-up { animation: show-up 0.3s ease-out forwards; }
 
 </style>

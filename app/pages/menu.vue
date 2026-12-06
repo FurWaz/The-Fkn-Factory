@@ -11,28 +11,35 @@
                 <h1 class="title font-frosting"> Factory </h1>
             </div>
         </div>
-        <div class="absolute top-2 right-2 flex w-fit h-fit z-50">
+        <div class="absolute top-4 right-4 flex w-fit h-fit z-50">
             <button
                 ref="playBtn"
-                class="pt-1 px-1 btn-style"
+                class="pt-2 px-2 btn-style"
                 @click="toggleFullScreen"
             >
                 <UIcon name="i-heroicons-arrows-pointing-out" size="2em" class="text-white" />
             </button>
         </div>
-        <div class="absolute bottom-0 left-0 flex w-full h-fit items-end justify-center z-50 pointer-events-none">
+        <div class="absolute bottom-0 left-0 flex w-full h-fit items-end justify-center z-50 pointer-events-none gap-8 md:gap-12">
             <button
                 ref="playBtn"
-                class="mb-[7%] px-4 py-2 md:px-6 md:py-3 btn-style transition-all"
+                class="mb-[7%] px-8 py-4 md:px-6 md:py-3 btn-style transition-all"
                 @click="onPlayClicked"
             >
                 <p class="btn-text">Play !</p>
+            </button>
+            <button
+                ref="editorBtn"
+                class="mb-[7%] px-8 py-4 md:px-6 md:py-3 btn-style transition-all"
+                @click="router.push('/editor')"
+            >
+                <p class="btn-text">Editor ></p>
             </button>
         </div>
         <div ref="levelPanel"
             class="absolute top-0 left-0 flex w-full h-full items-center justify-center z-50 pointer-events-none transition-all"
             style="opacity: 0; transform: translateY(100%);">
-            <div class="flex flex-col justify-center items-start space-y-4 min-w-0 max-w-full px-2">
+            <div class="flex flex-col justify-center items-start space-y-4 min-w-0 max-w-full px-2 pt-8">
                 <button @click="onReturnClicked" class="px-4 py-2 md:px-6 md:py-3 btn-style">
                     <p class="btn-text">Back</p>
                 </button>
@@ -72,6 +79,7 @@
 </template>
 
 <script lang="ts" setup>
+const router = useRouter();
 const menuScene = new FScene();
 
 const pageRoute = window.location.href;
@@ -86,7 +94,7 @@ function loop() {
 }
 
 onMounted(() => {
-    Physics.Reset();
+    Physics.Current.reset();
     menuScene.addBlocks(
         new FBlockGenerator(new Vec3(-1, 0, 0), Orientation.PX),
         new FBlockStraight(new Vec3(0, 0, 0), Orientation.PX),
@@ -103,8 +111,12 @@ onMounted(() => {
         if (audio && audio.paused) audio.play();
     });
 });
+onBeforeUnmount(() => {
+    ThreeScene.Current?.onDelete();
+});
 
 const playBtn = ref<HTMLButtonElement|null>();
+const editorBtn = ref<HTMLButtonElement|null>();
 const levelPanel = ref<HTMLDivElement|null>();
 
 const levels = ref([
@@ -122,27 +134,31 @@ function toggleFullScreen() {
 }
 
 function onPlayClicked() {
-    if (!playBtn.value || !levelPanel.value) {
-        console.error('playBtn or levelPanel is null');
+    if (!playBtn.value || !levelPanel.value || !editorBtn.value) {
+        console.error('playBtn or levelPanel or editorBtn is null');
         return;
     }
 
     playBtn.value.style.transform = 'translateY(300%)';
     playBtn.value.style.opacity = '0';
+    editorBtn.value.style.transform = 'translateY(300%)';
+    editorBtn.value.style.opacity = '0';
 
     levelPanel.value.style.transform = 'translateY(0%)';
     levelPanel.value.style.opacity = '100';
 }
 
 function onReturnClicked() {
-    if (!playBtn.value || !levelPanel.value) {
-        console.error('playBtn or levelPanel is null');
+    if (!playBtn.value || !levelPanel.value || !editorBtn.value) {
+        console.error('playBtn or levelPanel or editorBtn is null');
         return;
     }
 
     playBtn.value.style.transform = 'translateY(0%)';
     playBtn.value.style.opacity = '100';
-    
+    editorBtn.value.style.transform = 'translateY(0%)';
+    editorBtn.value.style.opacity = '100';
+
     levelPanel.value.style.transform = 'translateY(100%)';
     levelPanel.value.style.opacity = '0';
 }
