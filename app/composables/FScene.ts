@@ -138,7 +138,7 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
         for (const id in this._blocks) {
             const block = this._blocks[id];
             if (!block) continue;
-            if (block.position.x === position.x && block.position.y === position.y && Math.abs(block.position.z - position.z) < 2) {
+            if (block.position.x === position.x && block.position.y === position.y && Math.abs(block.position.z - position.z) < 2.5) {
                 return block;
             }
         }
