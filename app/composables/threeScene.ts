@@ -91,6 +91,8 @@ export class ThreeScene {
         this.three_controls.minDistance = 0.5;
         this.three_controls.maxDistance = 30;
         this.three_controls.screenSpacePanning = false;
+        this.three_controls.dampingFactor = 0.2;
+        this.three_controls.enableDamping = true;
         this.three_controls.update();
 
         this.three_composer.addPass(new RenderPass(this.three_scene, this.three_camera));
@@ -108,7 +110,32 @@ export class ThreeScene {
         this.three_composer.addPass(new EffectPass(this.three_camera, new FXAAEffect()));
 
         const planeGeometry = new THREE.PlaneGeometry(100, 100);
-        const planeMaterial = new THREE.MeshBasicMaterial({ color: 0xfd9a00, side: THREE.DoubleSide });
+        const floorTexture = new THREE.TextureLoader().load('/sprites/selection.png');
+        floorTexture.wrapS = THREE.RepeatWrapping;
+        floorTexture.wrapT = THREE.RepeatWrapping;
+        floorTexture.repeat.set(100, 100);
+        floorTexture.center.set(0.5, 0.5);
+        floorTexture.colorSpace = THREE.SRGBColorSpace;
+        floorTexture.magFilter = THREE.NearestFilter;
+        const planeMaterial = new THREE.MeshBasicMaterial({
+            color: 0xfd9a00,
+            map: floorTexture,
+            side: THREE.DoubleSide,
+        });
+        planeMaterial.onBeforeCompile = shader => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+                '#include <map_fragment>',
+                `#ifdef USE_MAP
+                    vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+                    #ifdef DECODE_VIDEO_TEXTURE
+                        sampledDiffuseColor = sRGBTransferEOTF( sampledDiffuseColor );
+                    #endif
+                    diffuseColor.rgb *= 1.0 - sampledDiffuseColor.rgb;
+                    diffuseColor.a *= sampledDiffuseColor.a;
+                #endif`
+            );
+        };
+        planeMaterial.customProgramCacheKey = () => 'inverted-floor-texture';
         const plane = new THREE.Mesh(planeGeometry, planeMaterial);
         plane.layers.enable(1);
         this.three_scene.add(plane);

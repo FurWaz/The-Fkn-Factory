@@ -99,6 +99,8 @@ export abstract class FBlock extends Identifiable implements Updatable {
 }
 
 export class FBlockStraight extends FBlock {
+    private _animatedTexture: THREE.Texture | null = null;
+
     constructor(position: Vec3 = new Vec3(), orientation: Orientation = Orientation.PX) {
         super(FBlockType.STRAIGHT, position, orientation);
     }
@@ -127,7 +129,18 @@ export class FBlockStraight extends FBlock {
     override create3DModel(): F3DModel {
         const model = new F3DModel();
         createModel(this.type).then((loadedModel) => {
-            loadedModel.children.forEach(c => model.model.add(c));
+            let firstMaterial: THREE.Material | undefined;
+            loadedModel.traverse(child => {
+                if (firstMaterial || !(child instanceof THREE.Mesh)) return;
+                firstMaterial = Array.isArray(child.material) ? child.material[0] : child.material;
+            });
+            if (firstMaterial instanceof THREE.MeshBasicMaterial && firstMaterial.map) {
+                this._animatedTexture = firstMaterial.map;
+                this._animatedTexture.wrapS = THREE.RepeatWrapping;
+                this._animatedTexture.wrapT = THREE.RepeatWrapping;
+                this._animatedTexture.needsUpdate = true;
+            }
+            loadedModel.children.forEach(c => { model.model.add(c); });
         });
         return model;
     }
@@ -141,7 +154,9 @@ export class FBlockStraight extends FBlock {
     }
 
     override onUpdate(): void {
-        
+        if (this._animatedTexture) {
+            this._animatedTexture.offset.y = (this._animatedTexture.offset.y - Time.Delta) % 1;
+        }
     }
 
     override onAction(p: FPackage): void {
@@ -153,6 +168,8 @@ export class FBlockStraight extends FBlock {
 }
 
 export class FBlockCornerLeft extends FBlock {
+    private _animatedTexture: THREE.Texture | null = null;
+
     constructor(position: Vec3 = new Vec3(), orientation: Orientation = Orientation.PX) {
         super(FBlockType.CORNER_LEFT, position, orientation);
     }
@@ -181,6 +198,17 @@ export class FBlockCornerLeft extends FBlock {
     override create3DModel(): F3DModel {
         const model = new F3DModel();
         createModel(this.type).then((loadedModel) => {
+            let firstMaterial: THREE.Material | undefined;
+            loadedModel.traverse(child => {
+                if (firstMaterial || !(child instanceof THREE.Mesh)) return;
+                firstMaterial = Array.isArray(child.material) ? child.material[0] : child.material;
+            });
+            if (firstMaterial instanceof THREE.MeshBasicMaterial && firstMaterial.map) {
+                this._animatedTexture = firstMaterial.map;
+                this._animatedTexture.wrapS = THREE.RepeatWrapping;
+                this._animatedTexture.wrapT = THREE.RepeatWrapping;
+                this._animatedTexture.needsUpdate = true;
+            }
             loadedModel.children.forEach(c => model.model.add(c));
         });
         return model;
@@ -195,7 +223,9 @@ export class FBlockCornerLeft extends FBlock {
     }
 
     override onUpdate(): void {
-        
+        if (this._animatedTexture) {
+            this._animatedTexture.offset.y = (this._animatedTexture.offset.y - Time.Delta) % 1;
+        }
     }
 
     override onAction(p: FPackage): void {
@@ -229,6 +259,8 @@ export class FBlockCornerLeft extends FBlock {
 }
 
 export class FBlockCornerRight extends FBlock {
+    private _animatedTexture: THREE.Texture | null = null;
+
     constructor(position: Vec3 = new Vec3(), orientation: Orientation = Orientation.PX) {
         super(FBlockType.CORNER_RIGHT, position, orientation);
     }
@@ -256,8 +288,22 @@ export class FBlockCornerRight extends FBlock {
 
     override create3DModel(): F3DModel {
         const model = new F3DModel();
-        createModel(this.type).then((loadedModel) => {
-            loadedModel.children.forEach(c => model.model.add(c));
+        createModel(FBlockType.CORNER_LEFT).then((loadedModel) => {
+            let firstMaterial: THREE.Material | undefined;
+            loadedModel.traverse(child => {
+                if (firstMaterial || !(child instanceof THREE.Mesh)) return;
+                firstMaterial = Array.isArray(child.material) ? child.material[0] : child.material;
+            });
+            if (firstMaterial instanceof THREE.MeshBasicMaterial && firstMaterial.map) {
+                this._animatedTexture = firstMaterial.map;
+                this._animatedTexture.wrapS = THREE.RepeatWrapping;
+                this._animatedTexture.wrapT = THREE.RepeatWrapping;
+                this._animatedTexture.needsUpdate = true;
+            }
+            loadedModel.children.forEach(c => {
+                c.scale.set(1, -1, 1); // Mirror
+                model.model.add(c);
+            });
         });
         return model;
     }
@@ -271,7 +317,9 @@ export class FBlockCornerRight extends FBlock {
     }
 
     override onUpdate(): void {
-        
+        if (this._animatedTexture) {
+            this._animatedTexture.offset.y = (this._animatedTexture.offset.y - Time.Delta) % 1;
+        }
     }
 
     override onAction(p: FPackage): void {

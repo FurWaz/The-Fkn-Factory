@@ -68,24 +68,23 @@ const inventory = ref([
 const selectedItem = ref<any>(null);
 
 function createSelectionGrid() {
-    const material = new THREE.LineBasicMaterial({color: 0x000000});
+    const texture = new THREE.TextureLoader().load('/sprites/selection.png');
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
 
-    const points = [];
-    points.push(
-        new THREE.Vector3( -0.5, -0.5, 0 ),
-        new THREE.Vector3( -0.5,  0.5, 0 ),
-        new THREE.Vector3(  0.5,  0.5, 0 ),
-        new THREE.Vector3(  0.5, -0.5, 0 ),
-        new THREE.Vector3( -0.5, -0.5, 0 ),
-    );
+    const material = new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        alphaMap: texture,
+        transparent: true,
+        depthWrite: false,
+    });
 
-    const geometry = new THREE.BufferGeometry().setFromPoints(points);
-    const line = new THREE.Line(geometry, material);
-    line.layers.disable(1);
-    return line;
+    const selection = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    selection.layers.disable(1);
+    return selection;
 }
 
-const selectionGrid = createSelectionGrid();
+let selectionGrid = createSelectionGrid();
 const selectionPosition = new THREE.Vector3();
 
 function spawnLevel(levelId: number) {
@@ -194,7 +193,7 @@ function onMouseMoved(x: number, y: number) {
 
     if (intersects.length > 0 && intersects[0]) {
         selectionPosition.set(Math.round(intersects[0].point.x), Math.round(intersects[0].point.y), 0.0);
-        selectionGrid.position.set(selectionPosition.x, selectionPosition.y, 0.1);
+        selectionGrid.position.set(selectionPosition.x, selectionPosition.y, 0.01);
     }
 }
 
@@ -298,8 +297,13 @@ const isReset = ref(true);
 
 let isLoopActive = false;
 let animationFrameId: number | null = null;
+let lastTime = performance.now();
 function loop() {
     if (!isLoopActive) return;
+
+    const currentTime = performance.now();
+    const deltaTime = (currentTime - lastTime) / 1000;
+    lastTime = currentTime;
 
     Time.Tick();
     if (isPlaying.value) {
