@@ -55,9 +55,11 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
         this.removePackages(...Object.keys(this._packages));
     }
 
-    update(): void {
+    fixedUpdate(): void {
         Physics.Current.update();
+    }
 
+    update(): void {
         for (const id in this._blocks) {
             const block = this._blocks[id];
             if (!block) continue;
@@ -138,7 +140,7 @@ export class FScene extends EventEmitter<FSceneEvents> implements Updatable {
         for (const id in this._blocks) {
             const block = this._blocks[id];
             if (!block) continue;
-            if (block.position.x === position.x && block.position.y === position.y && Math.abs(block.position.z - position.z) < 2.5) {
+            if (block.position.x === position.x && block.position.y === position.y && Math.abs(block.position.z - position.z) < 1.1) {
                 return block;
             }
         }

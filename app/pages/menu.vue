@@ -83,7 +83,9 @@ const router = useRouter();
 const menuScene = new FScene();
 
 const pageRoute = window.location.href;
+let isLoopActive = true;
 function loop() {
+    if (!isLoopActive) return;
     if (window.location.href !== pageRoute)
         return;
 
@@ -91,6 +93,15 @@ function loop() {
     menuScene.update();
 
     requestAnimationFrame(loop);
+}
+function fixedLoop() {
+    const interval = setInterval(() => {
+        if (!isLoopActive) {
+            clearInterval(interval);
+            return;
+        }
+        menuScene.fixedUpdate();
+    }, 1000 / 60); // 60 FPS
 }
 
 onMounted(() => {
@@ -104,7 +115,9 @@ onMounted(() => {
         new FBlockTruck(new Vec3(-1, 1, 0), Orientation.NX, 10),
     );
     Time.Reset();
+    isLoopActive = true;
     loop();
+    fixedLoop();
 
     const audio = document.getElementById('audio') as HTMLAudioElement|null;
     window.addEventListener('click', ev => {
@@ -129,7 +142,18 @@ function toggleFullScreen() {
     if (document.fullscreenElement) {
         document.exitFullscreen();
     } else {
-        document.documentElement.requestFullscreen();
+        // request fullscreen on page load
+        if (document.fullscreenEnabled && !window.location.href.includes('localhost')) {
+            document.documentElement.requestFullscreen().catch((err) => {
+                console.error(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+            });
+        }
+        // also fix rotation on mobile devices
+        if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch((err) => {
+                console.error(`Error attempting to lock screen orientation: ${err.message} (${err.name})`);
+            });
+        }
     }
 }
 

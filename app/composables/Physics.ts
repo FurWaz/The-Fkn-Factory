@@ -33,6 +33,8 @@ export class Physics implements Updatable {
 
     public world!: RAPIER.World;
 
+    private lastTime: number = performance.now();
+
     private create() {
         this.world = new RAPIER.World(CONSTANTS.GRAVITY);
         this.world.createCollider(RAPIER.ColliderDesc.cuboid(100, 100, 0.01));
@@ -43,6 +45,11 @@ export class Physics implements Updatable {
     }
 
     public update(): void {
+        const currentTime = performance.now();
+        const deltaTime = (currentTime - this.lastTime) / 1000;
+        this.lastTime = currentTime;
+
+        this.world.timestep = deltaTime;
         this.world.step();
     }
 

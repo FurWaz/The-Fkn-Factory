@@ -105,6 +105,7 @@ function init(levelId: number) {
     Physics.Current.reset();
     spawnLevel(levelId);
     loop();
+    fixedLoop();
 
     // Attach "level_complete" event listener
     levelScene.on('level_complete', () => {
@@ -306,6 +307,17 @@ function loop() {
     }
     
     animationFrameId = requestAnimationFrame(loop);
+}
+function fixedLoop() {
+    const interval = setInterval(() => {
+        if (!isLoopActive) {
+            clearInterval(interval);
+            return;
+        }
+        if (isPlaying.value) {
+            levelScene.fixedUpdate();
+        }
+    }, 1000 / 60); // 60 FPS
 }
 
 onMounted(() => {
